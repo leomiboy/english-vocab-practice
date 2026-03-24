@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英文單字語音練習系統</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232636;
+    --accent: #6c63ff;
+    --accent2: #a78bfa;
+    --success: #22d3a3;
+    --danger: #f87171;
+    --text: #e8eaf0;
+    --muted: #8b8fa8;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+
+  /* ── 瀏覽器警告橫幅 ── */
+  #browser-warning {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    background: linear-gradient(90deg, #b45309, #92400e);
+    color: #fef3c7;
+    text-align: center;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    z-index: 9999;
+    letter-spacing: 0.3px;
+  }
+
+  /* ── 共用卡片 ── */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 40px 36px;
+    width: min(420px, 92vw);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .logo {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .logo-icon {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 8px;
+  }
+  .logo h1 {
+    font-size: 20px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .logo p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 4px;
+  }
+
+  /* ── 表單 ── */
+  .form-group { margin-bottom: 18px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 7px; font-weight: 600; letter-spacing: 0.5px; }
+  input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px;
+    padding: 12px 14px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input:focus { border-color: var(--accent); }
+
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .2s, transform .15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+
+  .error-msg {
+    color: var(--danger);
+    font-size: 13px;
+    text-align: center;
+    margin-top: 12px;
+    min-height: 20px;
+  }
+
+  /* ── 練習頁 ── */
+  #practice-page { display: none; }
+  .practice-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 36px 32px;
+    width: min(520px, 94vw);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+  }
+  .student-name { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .logout-btn {
+    background: none;
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-family: 'Outfit',sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: color .2s;
+  }
+  .logout-btn:hover { color: var(--text); }
+
+  /* 單字顯示 */
+  .word-section { text-align: center; margin-bottom: 24px; }
+  .word-label {
+    font-size: 12px; color: var(--muted);
+    letter-spacing: 1.5px; text-transform: uppercase;
+    margin-bottom: 10px; font-weight: 600;
+  }
+  .word-display {
+    font-size: clamp(36px, 10vw, 64px);
+    font-weight: 800; letter-spacing: 1px;
+    background: linear-gradient(135deg, #fff 30%, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1; margin-bottom: 16px;
+    min-height: 70px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .speak-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--surface2);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    color: var(--text); border-radius: 50px;
+    padding: 9px 22px;
+    font-family: 'Outfit',sans-serif;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: background .2s, transform .15s;
+  }
+  .speak-btn:hover { border-color: var(--accent2); }
+  .speak-btn:active { transform: scale(0.95); }
+
+  /* 進度 */
+  .progress-section {
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px; margin-bottom: 24px;
+  }
+  .progress-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .dots { display: flex; gap: 8px; }
+  .dot {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; transition: all .4s;
+  }
+  .dot.done { background: var(--success); border-color: var(--success); }
+  .dot.active { border-color: var(--accent); box-shadow: 0 0 12px rgba(108,99,255,0.5); }
+
+  /* 波形 - CSS Equalizer */
+  #waveform-container {
+    display: none;
+    background: var(--surface2);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    position: relative;
+    height: 80px;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 16px;
+  }
+  .wave-bars { display: flex; align-items: center; gap: 3px; height: 56px; }
+  .wave-bar {
+    width: 5px; height: 4px; border-radius: 3px;
+    background: linear-gradient(180deg, var(--accent2), var(--accent));
+    transition: height 0.1s;
+  }
+  #waveform-container.active .wave-bar {
+    animation: eq 0.7s ease-in-out infinite alternate;
+  }
+  .wave-bar:nth-child(odd)  { animation-delay: 0s; }
+  .wave-bar:nth-child(even) { animation-delay: 0.35s; }
+  .wave-bar:nth-child(3n)   { animation-delay: 0.15s; }
+  .wave-bar:nth-child(5n)   { animation-delay: 0.5s; }
+  @keyframes eq {
+    from { height: 4px; opacity: 0.5; }
+    to   { height: 52px; opacity: 1; }
+  }
+  .recording-indicator {
+    position: absolute;
+    top: 8px; right: 10px;
+    display: flex; align-items: center; gap: 5px;
+    font-size: 12px; color: var(--danger); font-weight: 600;
+  }
+  .rec-dot {
+    width: 8px; height: 8px;
+    background: var(--danger);
+    border-radius: 50%;
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* 辨識狀態 */
+  .recognized-box {
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    min-height: 46px;
+    display: flex; align-items: center; gap: 8px;
+    border: 1.5px solid transparent;
+    transition: border-color .3s;
+  }
+  .recognized-box.success { border-color: var(--success); }
+  .recognized-box.fail    { border-color: var(--danger); }
+  .recognized-label { color: var(--muted); font-size: 12px; }
+  .recognized-text  { color: var(--text); font-weight: 600; }
+
+  /* 主要操作按鈕 */
+  .action-btn {
+    display: flex; align-items: center; justify-content: center;
+    gap: 10px; width: 100%; padding: 15px;
+    border: none; border-radius: 12px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 17px; font-weight: 700; cursor: pointer;
+    transition: opacity .2s, transform .15s, box-shadow .2s;
+    position: relative; overflow: hidden;
+  }
+  .action-btn:active { transform: scale(0.97); }
+  .btn-record {
+    background: linear-gradient(135deg, #6c63ff, #a78bfa);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(108,99,255,0.4);
+  }
+  .btn-record:hover { opacity: 0.9; }
+  .btn-record.recording {
+    background: linear-gradient(135deg, #ef4444, #f87171);
+    box-shadow: 0 4px 20px rgba(239,68,68,0.4);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 4px 20px rgba(239,68,68,0.4); }
+    50%     { box-shadow: 0 4px 30px rgba(239,68,68,0.7); }
+  }
+
+  .next-btn {
+    display: none; margin-top: 12px;
+    background: var(--surface2);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    color: var(--text); width: 100%; padding: 13px;
+    border-radius: 12px;
+    font-family: 'Outfit',sans-serif;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: background .2s;
+  }
+  .next-btn:hover { background: rgba(255,255,255,0.07); }
+
+  /* 過關動畫 */
+  #success-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px); z-index: 100;
+    align-items: center; justify-content: center;
+    flex-direction: column; text-align: center;
+  }
+  #success-overlay.show { display: flex; }
+  .success-emoji { font-size: 80px; animation: bounce .6s ease infinite alternate; }
+  @keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-18px)} }
+  .success-title {
+    font-size: 36px; font-weight: 800; margin: 16px 0 8px;
+    background: linear-gradient(135deg, var(--success), #86efac);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .success-word { font-size: 22px; color: var(--muted); margin-bottom: 28px; }
+  .confetti {
+    position: fixed; width: 10px; height: 10px;
+    border-radius: 2px;
+    animation: fall 3s ease-in forwards; z-index: 99;
+  }
+  @keyframes fall {
+    0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  .spinner {
+    width: 20px; height: 20px;
+    border: 3px solid rgba(255,255,255,0.2);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- 瀏覽器警告 -->
+<div id="browser-warning">
+  ⚠️ 你的瀏覽器不支援語音辨識！請改用 <strong>Google Chrome</strong> 或 <strong>Microsoft Edge</strong>。
+</div>
+
+<!-- ── 登入頁 ── -->
+<div id="login-page">
+  <div class="card">
+    <div class="logo">
+      <span class="logo-icon">🎤</span>
+      <h1>英文單字語音練習</h1>
+      <p>跟著唸、聽讀音、挑戰過關！</p>
+    </div>
+    <div class="form-group">
+      <label for="student-id">學號</label>
+      <input type="text" id="student-id" placeholder="輸入你的學號" autocomplete="off">
+    </div>
+    <button class="btn btn-primary" id="login-btn" onclick="doLogin()">登入</button>
+    <p class="error-msg" id="login-error"></p>
+  </div>
+</div>
+
+<!-- ── 練習頁 ── -->
+<div id="practice-page">
+  <div class="practice-card">
+    <div class="top-bar">
+      <span class="student-name" id="display-name">👋 同學</span>
+      <button class="logout-btn" onclick="doLogout()">登出</button>
+    </div>
+
+    <div class="word-section">
+      <div class="word-label">本次練習單字</div>
+      <div class="word-display" id="word-display">—</div>
+      <button class="speak-btn" onclick="speakWord()">
+        <span>🔊</span> 播放讀音
+      </button>
+    </div>
+
+    <div class="progress-section">
+      <span class="progress-label">過關進度</span>
+      <div class="dots">
+        <div class="dot active" id="dot-1">1</div>
+        <div class="dot" id="dot-2">2</div>
+        <div class="dot" id="dot-3">3</div>
+      </div>
+    </div>
+
+    <div id="waveform-container">
+      <div class="wave-bars" id="wave-bars"></div>
+      <div class="recording-indicator"><div class="rec-dot"></div> 聆聽中</div>
+    </div>
+
+    <div class="recognized-box" id="recognized-box">
+      <span class="recognized-label">辨識結果：</span>
+      <span class="recognized-text" id="recognized-text">（尚未辨識）</span>
+    </div>
+
+    <button class="action-btn btn-record" id="record-btn" onclick="toggleRecording()">
+      <span id="record-icon">🎤</span>
+      <span id="record-label">跟著唸唸看</span>
+    </button>
+
+    <button class="next-btn" id="next-btn" onclick="loadNextWord()">➡ 換下一個單字</button>
+  </div>
+</div>
+
+<!-- ── 過關覆蓋層 ── -->
+<div id="success-overlay">
+  <div class="success-emoji">🎉</div>
+  <div class="success-title">太棒了！過關！</div>
+  <div class="success-word" id="success-word-display"></div>
+  <button class="btn btn-primary" style="width:200px;margin-top:8px" onclick="closeSuccess()">繼續挑戰</button>
+</div>
+
+<script>
+// =====================================================
+// ★★★ 請將這裡改成你的 GAS Web App 部署網址 ★★★
+// =====================================================
+const API_URL = 'https://script.google.com/macros/s/AKfycbysRSmKhw8bSAigMD0sT0gKHYUP3hjAg1SmynG8CdUB5Kkoo4bRf2t1qnLQ6zeSJXNh/exec';
+
+// ── 狀態 ────────────────────────────────────────────
+const state = {
+  token: null, name: null, word: null,
+  round: 1, attempt: 0, attempts: [],
+  isRecording: false,
+};
+let recognition = null;
+
+// ── 瀏覽器偵測 ──────────────────────────────────────
+(function() {
+  const ok = 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window;
+  if (!ok) {
+    document.getElementById('browser-warning').style.display = 'block';
+    document.body.style.paddingTop = '48px';
+  }
+})();
+
+// ── API 呼叫 ────────────────────────────────────────
+async function callAPI(body) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify(body),
+  });
+  return res.json();
+}
+
+// ── 登入 ────────────────────────────────────────────
+async function doLogin() {
+  const id = document.getElementById('student-id').value.trim();
+  if (!id) return showError('請輸入學號');
+
+  const btn = document.getElementById('login-btn');
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+
+  try {
+    const res = await callAPI({ action: 'login', studentId: id });
+    btn.innerHTML = '登入'; btn.disabled = false;
+    if (res.success) {
+      state.token = res.token;
+      state.name  = res.name;
+      document.getElementById('display-name').textContent = '👋 ' + res.name;
+      document.getElementById('login-page').style.display    = 'none';
+      document.getElementById('practice-page').style.display = 'block';
+      loadNextWord();
+    } else {
+      showError(res.error);
+    }
+  } catch (err) {
+    btn.innerHTML = '登入'; btn.disabled = false;
+    showError('連線失敗：' + err.message);
+  }
+}
+
+function showError(msg) {
+  document.getElementById('login-error').textContent = msg;
+}
+
+document.getElementById('student-id').addEventListener('keypress', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+// ── 登出 ────────────────────────────────────────────
+function doLogout() {
+  state.token = null; state.name = null;
+  stopRecording();
+  document.getElementById('login-page').style.display    = 'block';
+  document.getElementById('practice-page').style.display = 'none';
+  document.getElementById('student-id').value = '';
+  document.getElementById('login-error').textContent = '';
+}
+
+// ── 抽單字 ──────────────────────────────────────────
+async function loadNextWord() {
+  document.getElementById('next-btn').style.display = 'none';
+  document.getElementById('record-btn').disabled    = false;
+  document.getElementById('word-display').textContent = '⏳';
+
+  state.round = 1; state.attempt = 0; state.attempts = [];
+  updateDots();
+  setRecognizedBox('', '');
+
+  try {
+    const res = await callAPI({ action: 'getWord', token: state.token });
+    if (res.success) {
+      state.word = res.word;
+      document.getElementById('word-display').textContent = res.word;
+    } else {
+      document.getElementById('word-display').textContent = '⚠️ ' + res.error;
+    }
+  } catch (err) {
+    document.getElementById('word-display').textContent = '⚠️ 無法載入單字';
+  }
+}
+
+// ── 播放讀音 ────────────────────────────────────────
+function speakWord() {
+  if (!state.word) return;
+  const utt = new SpeechSynthesisUtterance(state.word);
+  utt.lang = 'en-US'; utt.rate = 0.9;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utt);
+}
+
+// ── 錄音 & 語音辨識 ─────────────────────────────────
+function toggleRecording() {
+  state.isRecording ? stopRecording() : startRecording();
+}
+
+function startRecording() {
+  if (!state.word) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('請使用 Chrome 或 Edge！'); return; }
+
+  state.isRecording = true;
+  state.attempt++;
+  setRecordBtn(true);
+  startWaveform();
+
+  recognition = new SR();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 3;
+
+  recognition.onresult = e => {
+    const results = [];
+    for (let i = 0; i < e.results[0].length; i++) {
+      results.push(e.results[0][i].transcript.trim());
+    }
+    const best   = results[0].toLowerCase().replace(/\s+/g, ' ');
+    const target = state.word.toLowerCase().replace(/\s+/g, ' ');
+    const isOk   = results.some(r => r.toLowerCase().replace(/\s+/g, ' ') === target);
+    handleRecognitionResult(best, isOk);
+  };
+
+  recognition.onerror = e => {
+    stopRecording();
+    const map = {
+      'not-allowed': '⚠️ 麥克風被拒絕，請點網址列鎖頭→網站設定→允許麥克風',
+      'no-speech': null, 'aborted': null,
+      'network': '⚠️ 網路錯誤',
+    };
+    const msg = map[e.error] !== undefined ? map[e.error] : ('辨識錯誤：' + e.error);
+    if (msg) setRecognizedBox(msg, 'fail');
+  };
+
+  recognition.onend = () => stopRecording();
+
+  try { recognition.start(); }
+  catch(err) { stopRecording(); setRecognizedBox('⚠️ ' + err.message, 'fail'); }
+}
+
+function stopRecording() {
+  state.isRecording = false;
+  setRecordBtn(false);
+  if (recognition) { try { recognition.stop(); } catch(e){} recognition = null; }
+  stopWaveform();
+}
+
+function handleRecognitionResult(recognized, isSuccess) {
+  stopRecording();
+  setRecognizedBox(recognized, isSuccess ? 'success' : 'fail');
+
+  state.attempts.push({
+    word: state.word, round: state.round,
+    attempt: state.attempt, recognized, isSuccess,
+  });
+
+  if (isSuccess) {
+    if (state.round < 3) {
+      updateDot(state.round, 'done');
+      state.round++;
+      state.attempt = 0;
+      updateDot(state.round, 'active');
+    } else {
+      updateDot(3, 'done');
+      saveAndCelebrate();
+    }
+  }
+}
+
+// ── 儲存 & 慶祝 ────────────────────────────────────
+async function saveAndCelebrate() {
+  document.getElementById('record-btn').disabled = true;
+  try {
+    await callAPI({ action: 'saveRecord', token: state.token, records: state.attempts });
+  } catch(e) { /* 靜默 */ }
+  showSuccess(state.word);
+}
+
+function showSuccess(word) {
+  spawnConfetti();
+  document.getElementById('success-word-display').textContent = '"' + word + '" 完成！';
+  document.getElementById('success-overlay').classList.add('show');
+}
+
+function closeSuccess() {
+  document.getElementById('success-overlay').classList.remove('show');
+  loadNextWord();
+}
+
+function spawnConfetti() {
+  const colors = ['#6c63ff','#a78bfa','#22d3a3','#f472b6','#facc15','#60a5fa'];
+  for (let i = 0; i < 60; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.style.left = Math.random()*100+'vw';
+    el.style.top = '-10px';
+    el.style.background = colors[Math.floor(Math.random()*colors.length)];
+    el.style.animationDelay = Math.random()*1.5+'s';
+    el.style.animationDuration = (2+Math.random()*2)+'s';
+    el.style.width = Math.random()*8+6+'px';
+    el.style.height = Math.random()*8+6+'px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+}
+
+// ── UI 工具 ─────────────────────────────────────────
+function startWaveform() {
+  const bars = document.getElementById('wave-bars');
+  bars.innerHTML = Array(20).fill('<div class="wave-bar"></div>').join('');
+  const c = document.getElementById('waveform-container');
+  c.style.display = 'flex';
+  setTimeout(() => c.classList.add('active'), 30);
+}
+function stopWaveform() {
+  const c = document.getElementById('waveform-container');
+  c.classList.remove('active');
+  c.style.display = 'none';
+}
+
+function updateDots() {
+  for (let i=1;i<=3;i++) {
+    const d = document.getElementById('dot-'+i);
+    d.classList.remove('done','active');
+    d.textContent = i;
+    if (i < state.round) d.classList.add('done');
+    else if (i === state.round) d.classList.add('active');
+  }
+}
+function updateDot(n, cls) {
+  const d = document.getElementById('dot-'+n);
+  d.classList.remove('done','active');
+  d.classList.add(cls);
+  if (cls==='done') d.textContent = '✓';
+}
+function setRecognizedBox(text, cls) {
+  const box = document.getElementById('recognized-box');
+  const txt = document.getElementById('recognized-text');
+  box.classList.remove('success','fail');
+  if (cls) box.classList.add(cls);
+  if (!text) { txt.textContent = '（尚未辨識）'; return; }
+  const target = (state.word||'').toLowerCase().replace(/\s+/g,' ');
+  const ok = text.toLowerCase().replace(/\s+/g,' ') === target;
+  txt.textContent = (ok ? '✅ ' : '❌ ') + text;
+}
+function setRecordBtn(recording) {
+  const btn = document.getElementById('record-btn');
+  const icon = document.getElementById('record-icon');
+  const label = document.getElementById('record-label');
+  if (recording) {
+    btn.classList.add('recording'); icon.textContent='⏹'; label.textContent='停止';
+  } else {
+    btn.classList.remove('recording'); icon.textContent='🎤'; label.textContent='跟著唸唸看';
+  }
+}
+</script>
+</body>
+</html>
