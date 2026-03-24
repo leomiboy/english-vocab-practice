@@ -424,6 +424,22 @@
 // =====================================================
 const API_URL = 'https://script.google.com/macros/s/AKfycbysRSmKhw8bSAigMD0sT0gKHYUP3hjAg1SmynG8CdUB5Kkoo4bRf2t1qnLQ6zeSJXNh/exec';
 
+// ── 數字轉英文（語音辨識常把英文數字轉成阿拉伯數字）────
+const NUM_MAP = {
+  '0':'zero','1':'one','2':'two','3':'three','4':'four',
+  '5':'five','6':'six','7':'seven','8':'eight','9':'nine',
+  '10':'ten','11':'eleven','12':'twelve','13':'thirteen',
+  '14':'fourteen','15':'fifteen','16':'sixteen','17':'seventeen',
+  '18':'eighteen','19':'nineteen','20':'twenty',
+  '30':'thirty','40':'forty','50':'fifty','60':'sixty',
+  '70':'seventy','80':'eighty','90':'ninety','100':'hundred',
+};
+function normalizeSpoken(str) {
+  return str.toLowerCase()
+    .replace(/\d+/g, n => NUM_MAP[n] || n)
+    .replace(/\s+/g, ' ').trim();
+}
+
 // ── 狀態 ────────────────────────────────────────────
 const state = {
   token: null, name: null, word: null,
@@ -554,9 +570,9 @@ function startRecording() {
     for (let i = 0; i < e.results[0].length; i++) {
       results.push(e.results[0][i].transcript.trim());
     }
-    const best   = results[0].toLowerCase().replace(/\s+/g, ' ');
+    const best   = normalizeSpoken(results[0]);
     const target = state.word.toLowerCase().replace(/\s+/g, ' ');
-    const isOk   = results.some(r => r.toLowerCase().replace(/\s+/g, ' ') === target);
+    const isOk   = results.some(r => normalizeSpoken(r) === target);
     handleRecognitionResult(best, isOk);
   };
 
